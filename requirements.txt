@@ -1,0 +1,12 @@
+Flask==3.0.0
+mysql-connector-python==8.2.0
+requests==2.31.0
+python-dotenv==1.0.0
+twilio==9.0.0
+reportlab==4.0.7
+sqlalchemy
+pandas
+pymysql
+pyngrok
+matplotlib
+pyplotlib

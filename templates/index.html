@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Query Assistant</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+
+:root{
+  --mint:   #c8e6d4;
+  --sky:    #b8d8e8;
+  --sage:   #a8c5b5;
+  --pearl:  rgba(255,255,255,0.72);
+  --pearl2: rgba(255,255,255,0.45);
+  --border: rgba(255,255,255,0.60);
+  --text:   #2a3d35;
+  --muted:  #7a9488;
+  --accent: #4a7c68;
+  --accent2:#6ba3c8;
+  --shadow: rgba(80,130,110,0.18);
+}
+
+body{
+  font-family:'DM Sans',sans-serif;
+  min-height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:24px;
+  background: linear-gradient(135deg, #d4ede0 0%, #c2dced 35%, #e8f0eb 65%, #b8d4e8 100%);
+  overflow-x:hidden;
+  position:relative;
+}
+
+/* ── Floating orbs ── */
+.orb{position:fixed;border-radius:50%;filter:blur(60px);opacity:0.55;pointer-events:none;z-index:0}
+.o1{width:500px;height:500px;background:radial-gradient(circle,#c5e8d5,transparent 70%);top:-120px;left:-120px;animation:drift 10s ease-in-out infinite}
+.o2{width:450px;height:450px;background:radial-gradient(circle,#aed4ea,transparent 70%);bottom:-100px;right:-80px;animation:drift 13s ease-in-out infinite reverse}
+.o3{width:300px;height:300px;background:radial-gradient(circle,#dce8e0,transparent 70%);top:50%;left:60%;animation:drift 8s ease-in-out infinite 3s}
+@keyframes drift{0%,100%{transform:translate(0,0)}50%{transform:translate(20px,-25px)}}
+
+/* ── Main card ── */
+.card{
+  position:relative;z-index:10;
+  width:100%;max-width:980px;
+  background:rgba(255,255,255,0.38);
+  backdrop-filter:blur(32px) saturate(160%);
+  -webkit-backdrop-filter:blur(32px) saturate(160%);
+  border:1px solid var(--border);
+  border-radius:28px;
+  box-shadow:0 24px 80px var(--shadow),inset 0 1px 0 rgba(255,255,255,0.9);
+  overflow:hidden;
+  animation:rise 0.8s cubic-bezier(0.22,1,0.36,1) both;
+}
+@keyframes rise{from{opacity:0;transform:translateY(40px) scale(0.97)}to{opacity:1;transform:none}}
+
+/* ── Nav bar ── */
+nav{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:20px 32px;
+  border-bottom:1px solid rgba(255,255,255,0.5);
+  background:rgba(255,255,255,0.30);
+  backdrop-filter:blur(10px);
+}
+.nav-brand{display:flex;align-items:center;gap:10px}
+.nav-icon{
+  width:36px;height:36px;border-radius:10px;
+  background:linear-gradient(135deg,#4a7c68,#6ba3c8);
+  display:flex;align-items:center;justify-content:center;
+  color:white;font-size:16px;box-shadow:0 4px 14px rgba(74,124,104,0.35);
+}
+.nav-title{font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:600;color:var(--text);letter-spacing:-0.3px}
+.nav-title span{color:var(--accent);font-style:italic}
+
+.nav-pills{
+  display:flex;align-items:center;gap:4px;
+  background:rgba(255,255,255,0.55);
+  border:1px solid rgba(255,255,255,0.7);
+  border-radius:50px;padding:4px;
+  backdrop-filter:blur(8px);
+}
+.nav-pill{
+  padding:6px 18px;border-radius:50px;font-size:12.5px;font-weight:500;
+  color:var(--muted);cursor:pointer;transition:all 0.2s;letter-spacing:0.8px;
+  text-transform:uppercase;
+}
+.nav-pill.active{background:rgba(255,255,255,0.85);color:var(--text);box-shadow:0 2px 8px rgba(0,0,0,0.08)}
+
+.nav-actions{display:flex;gap:10px}
+.nav-btn{
+  width:36px;height:36px;border-radius:50%;
+  background:rgba(255,255,255,0.6);border:1px solid rgba(255,255,255,0.8);
+  display:flex;align-items:center;justify-content:center;cursor:pointer;
+  color:var(--text);font-size:14px;transition:all 0.2s;
+  box-shadow:0 2px 8px rgba(0,0,0,0.07);
+}
+.nav-btn:hover{background:rgba(255,255,255,0.9);transform:scale(1.05)}
+
+/* ── Body two-col ── */
+.body{display:grid;grid-template-columns:1fr 1fr;min-height:460px}
+
+/* ── Left panel ── */
+.left{
+  padding:48px 40px 40px;
+  border-right:1px solid rgba(255,255,255,0.5);
+  display:flex;flex-direction:column;gap:0;
+}
+
+.panel-tag{
+  display:inline-flex;align-items:center;gap:7px;
+  background:rgba(74,124,104,0.12);border:1px solid rgba(74,124,104,0.2);
+  color:var(--accent);border-radius:50px;
+  padding:5px 14px;font-size:11px;font-weight:600;letter-spacing:1.2px;
+  text-transform:uppercase;width:fit-content;margin-bottom:20px;
+}
+.panel-tag .pulse{width:6px;height:6px;border-radius:50%;background:var(--accent);animation:pulse 2s ease infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.5;transform:scale(1.4)}}
+
+.panel-label{
+  font-size:11px;font-weight:600;letter-spacing:1.4px;text-transform:uppercase;
+  color:var(--muted);margin-bottom:8px;display:flex;align-items:center;gap:6px;
+}
+.panel-label::before{content:'';width:12px;height:2px;border-radius:2px;background:var(--accent2)}
+
+/* Custom select */
+.sel-wrap{position:relative;margin-bottom:22px}
+.sel-wrap::after{
+  content:'';position:absolute;right:16px;top:50%;transform:translateY(-50%);
+  width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;
+  border-top:6px solid var(--muted);pointer-events:none;
+}
+select{
+  appearance:none;-webkit-appearance:none;
+  width:100%;padding:13px 42px 13px 16px;
+  background:rgba(255,255,255,0.60);
+  border:1.5px solid rgba(255,255,255,0.75);
+  border-radius:14px;color:var(--text);
+  font-family:'DM Sans',sans-serif;font-size:14px;font-weight:500;
+  cursor:pointer;transition:all 0.25s;
+  box-shadow:0 2px 10px rgba(0,0,0,0.05),inset 0 1px 0 rgba(255,255,255,0.9);
+}
+select:focus{outline:none;border-color:rgba(74,124,104,0.5);background:rgba(255,255,255,0.82);box-shadow:0 0 0 4px rgba(74,124,104,0.12)}
+select option{background:#fff;color:#2a3d35}
+
+/* Badges */
+.badges{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:24px}
+.badge{
+  padding:5px 13px;border-radius:50px;font-size:11.5px;font-weight:600;letter-spacing:0.5px;
+  background:rgba(255,255,255,0.55);border:1.5px solid rgba(255,255,255,0.75);
+  color:var(--muted);cursor:pointer;transition:all 0.2s;
+  box-shadow:0 1px 4px rgba(0,0,0,0.06);
+}
+.badge:hover,.badge.active{
+  background:rgba(74,124,104,0.15);border-color:rgba(74,124,104,0.4);
+  color:var(--accent);box-shadow:0 3px 12px rgba(74,124,104,0.18);
+  transform:translateY(-1px);
+}
+
+textarea{
+  width:100%;padding:13px 16px;
+  background:rgba(255,255,255,0.60);
+  border:1.5px solid rgba(255,255,255,0.75);
+  border-radius:14px;color:var(--text);
+  font-family:'DM Sans',sans-serif;font-size:13.5px;
+  min-height:120px;resize:vertical;transition:all 0.25s;
+  box-shadow:0 2px 10px rgba(0,0,0,0.05),inset 0 1px 0 rgba(255,255,255,0.9);
+  line-height:1.65;
+}
+textarea::placeholder{color:rgba(122,148,136,0.6)}
+textarea:focus{outline:none;border-color:rgba(74,124,104,0.5);background:rgba(255,255,255,0.82);box-shadow:0 0 0 4px rgba(74,124,104,0.12)}
+
+/* Alert */
+.alert{
+  padding:10px 14px;border-radius:10px;font-size:13px;font-weight:500;
+  display:none;margin-bottom:16px;align-items:center;gap:8px;
+}
+.alert.error{background:rgba(220,80,80,0.1);color:#c04040;border:1px solid rgba(220,80,80,0.2);display:flex}
+.alert.success{background:rgba(74,124,104,0.12);color:var(--accent);border:1px solid rgba(74,124,104,0.25);display:flex}
+
+/* Loading */
+.loading{display:none;align-items:center;gap:12px;padding:10px 0;color:var(--muted);font-size:13px}
+.spinner{width:20px;height:20px;border:2px solid rgba(74,124,104,0.2);border-top-color:var(--accent);border-radius:50%;animation:spin 0.7s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── Right panel ── */
+.right{
+  padding:48px 44px 40px;
+  display:flex;flex-direction:column;justify-content:space-between;
+  background:linear-gradient(145deg,rgba(255,255,255,0.22) 0%,rgba(200,230,220,0.18) 100%);
+}
+
+.right-top{}
+
+.eyebrow{
+  font-size:11px;font-weight:600;letter-spacing:2px;text-transform:uppercase;
+  color:var(--accent2);margin-bottom:18px;display:flex;align-items:center;gap:8px;
+}
+.eyebrow::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,rgba(107,163,200,0.4),transparent)}
+
+.hero-title{
+  font-family:'Cormorant Garamond',serif;
+  font-size:52px;font-weight:300;line-height:1.1;
+  color:var(--text);letter-spacing:-1px;margin-bottom:20px;
+}
+.hero-title em{font-style:italic;color:var(--accent);font-weight:400}
+.hero-title strong{font-weight:600}
+
+.hero-sub{
+  font-size:14px;color:var(--muted);line-height:1.7;
+  max-width:340px;margin-bottom:32px;font-weight:300;
+}
+
+/* Decorative glass chip */
+.info-chips{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:36px}
+.chip{
+  display:flex;align-items:center;gap:6px;padding:7px 14px;border-radius:50px;
+  background:rgba(255,255,255,0.55);border:1px solid rgba(255,255,255,0.75);
+  font-size:12px;font-weight:500;color:var(--muted);
+  box-shadow:0 2px 8px rgba(0,0,0,0.05);
+}
+.chip-dot{width:7px;height:7px;border-radius:50%}
+
+/* Submit row */
+.submit-row{display:flex;align-items:center;gap:14px}
+
+.submit-btn{
+  display:flex;align-items:center;gap:10px;
+  padding:15px 34px;
+  background:linear-gradient(135deg,#3d6b58 0%,#5a8fa8 100%);
+  color:white;border:none;border-radius:50px;
+  font-family:'DM Sans',sans-serif;font-size:14.5px;font-weight:600;
+  cursor:pointer;transition:all 0.3s;letter-spacing:0.3px;
+  box-shadow:0 8px 28px rgba(74,124,104,0.38);
+  position:relative;overflow:hidden;
+}
+.submit-btn::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(255,255,255,0.1),transparent);
+  opacity:0;transition:opacity 0.3s;
+}
+.submit-btn:hover{transform:translateY(-2px);box-shadow:0 14px 36px rgba(74,124,104,0.5)}
+.submit-btn:hover::before{opacity:1}
+.submit-btn:active{transform:translateY(0)}
+.submit-btn:disabled{opacity:0.55;cursor:not-allowed;transform:none}
+
+.btn-arrow{
+  width:30px;height:30px;border-radius:50%;
+  background:rgba(255,255,255,0.2);
+  display:flex;align-items:center;justify-content:center;font-size:13px;
+}
+
+.submit-hint{font-size:11.5px;color:var(--muted);font-weight:300;line-height:1.4}
+
+/* Decorative orb in right panel */
+.deco-orb{
+  width:140px;height:140px;border-radius:50%;
+  background:linear-gradient(135deg,rgba(200,230,220,0.7) 0%,rgba(184,216,232,0.6) 100%);
+  border:1.5px solid rgba(255,255,255,0.8);
+  position:absolute;bottom:-40px;right:-30px;
+  box-shadow:inset 0 2px 20px rgba(255,255,255,0.6),0 10px 40px rgba(74,124,104,0.15);
+  animation:bob 6s ease-in-out infinite;
+}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-12px) rotate(5deg)}}
+
+/* ── Results panel (full-width below) ── */
+.results-bar{
+  display:none;border-top:1px solid rgba(255,255,255,0.55);
+  background:rgba(255,255,255,0.28);backdrop-filter:blur(12px);
+  padding:32px 40px;animation:fadeSlide 0.4s ease;
+}
+.results-bar.show{display:block}
+@keyframes fadeSlide{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+.results-grid{display:grid;grid-template-columns:1fr 1.6fr;gap:24px;align-items:start}
+
+.res-label{
+  font-size:10px;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;
+  color:var(--accent);margin-bottom:10px;display:flex;align-items:center;gap:6px;
+}
+.res-label::before{content:'';width:14px;height:2px;border-radius:2px;background:var(--accent)}
+
+.sql-box{
+  background:rgba(255,255,255,0.6);border:1px solid rgba(255,255,255,0.8);
+  border-left:3px solid var(--accent);border-radius:12px;
+  padding:14px 16px;font-family:'DM Mono',monospace;font-size:12px;
+  color:#3a5a48;overflow-x:auto;line-height:1.7;
+  box-shadow:0 2px 12px rgba(0,0,0,0.05);
+}
+
+table{width:100%;border-collapse:collapse;font-size:12.5px;border-radius:12px;overflow:hidden}
+thead{background:rgba(74,124,104,0.1)}
+th{padding:10px 14px;text-align:left;font-size:10.5px;letter-spacing:1px;text-transform:uppercase;font-weight:600;color:var(--accent)}
+td{padding:10px 14px;color:var(--muted);border-top:1px solid rgba(255,255,255,0.6)}
+tr:hover td{background:rgba(255,255,255,0.4)}
+
+.dl-btn{
+  display:inline-flex;align-items:center;gap:8px;
+  margin-top:16px;padding:9px 20px;
+  background:rgba(74,124,104,0.12);border:1.5px solid rgba(74,124,104,0.3);
+  border-radius:50px;font-family:'DM Sans',sans-serif;font-size:13px;
+  font-weight:600;color:var(--accent);cursor:pointer;transition:all 0.2s;
+}
+.dl-btn:hover{background:rgba(74,124,104,0.22);transform:translateY(-1px);box-shadow:0 6px 18px rgba(74,124,104,0.2)}
+
+/* Responsive */
+@media(max-width:720px){
+  .body{grid-template-columns:1fr}
+  .right{border-top:1px solid rgba(255,255,255,0.5)}
+  .left{border-right:none}
+  .hero-title{font-size:36px}
+  .results-grid{grid-template-columns:1fr}
+  nav .nav-pills{display:none}
+}
+</style>
+</head>
+<body>
+
+<div class="orb o1"></div>
+<div class="orb o2"></div>
+<div class="orb o3"></div>
+
+<div class="card">
+
+  <!-- Nav -->
+  <nav>
+    <div class="nav-brand">
+      <div class="nav-icon">📊</div>
+      <div class="nav-title">Query <span>Assistant</span></div>
+    </div>
+    <div class="nav-pills">
+      <div class="nav-pill active">Search</div>
+      <div class="nav-pill">Reports</div>
+      <div class="nav-pill">History</div>
+      <div class="nav-pill">Settings</div>
+    </div>
+    <div class="nav-actions">
+      <div class="nav-btn">☰</div>
+      <div class="nav-btn">＋</div>
+    </div>
+  </nav>
+
+  <!-- Two-column body -->
+  <div class="body">
+
+    <!-- LEFT: Form -->
+    <div class="left">
+      <div class="panel-tag"><span class="pulse"></span> Live Search</div>
+
+      <!-- Alert -->
+      <div id="alert" class="alert"></div>
+
+      <!-- Employee -->
+      <div class="panel-label">Employee</div>
+      <div class="sel-wrap">
+        <select id="employee" required>
+          <option value="" disabled selected>Select an employee…</option>
+          <option value="+916376517009">AKASH</option>
+          <option value="+918949640450">RAGHAV</option>
+          <option value="+918824675723">LUCKY</option>
+          <option value="+916367704608">PUNIT</option>
+        </select>
+      </div>
+      <div class="badges">
+        <span class="badge" onclick="selectEmp('+916376517009',this)">AKASH</span>
+        <span class="badge" onclick="selectEmp('+918949640450',this)">RAGHAV</span>
+        <span class="badge" onclick="selectEmp('+918824675723',this)">LUCKY</span>
+        <span class="badge" onclick="selectEmp('+916367704608',this)">PUNIT</span>
+      </div>
+
+      <!-- Question -->
+      <div class="panel-label" style="margin-bottom:8px">Your Question</div>
+      <textarea id="question" placeholder="e.g., Show all users from Delhi with orders over ₹500…"></textarea>
+
+      <!-- Loading -->
+      <div class="loading" id="loading" style="margin-top:14px">
+        <div class="spinner"></div>
+        <span>Processing your query…</span>
+      </div>
+    </div>
+
+    <!-- RIGHT: Hero + Submit -->
+    <div class="right" style="position:relative;overflow:hidden">
+      <div class="right-top">
+        <div class="eyebrow">Powered by Akash</div>
+        <div class="hero-title">
+          Search &amp;<br>
+          <em>Generate</em><br>
+          <strong>Reports</strong>
+        </div>
+        <p class="hero-sub">
+          Ask any question in plain English — the assistant translates it into data instantly and sends the result to your team.
+        </p>
+        <div class="info-chips">
+          <div class="chip"><span class="chip-dot" style="background:#4a7c68"></span>Natural Language</div>
+          <div class="chip"><span class="chip-dot" style="background:#6ba3c8"></span>Auto SQL</div>
+          <div class="chip"><span class="chip-dot" style="background:#a8c5b5"></span>PDF Export</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="submit-row">
+          <button class="submit-btn" id="submitBtn" onclick="submitQuery()">
+            Send Report
+            <div class="btn-arrow">›</div>
+          </button>
+          <div class="submit-hint">Results sent<br>to employee</div>
+        </div>
+      </div>
+
+      <div class="deco-orb"></div>
+    </div>
+  </div>
+
+  <!-- Results (full-width footer) -->
+  <div class="results-bar" id="results">
+    <div class="results-grid">
+      <div>
+        <div class="res-label">Generated SQL</div>
+        <div class="sql-box" id="sqlQuery"></div>
+        <button class="dl-btn" onclick="downloadPDF()">📥 &nbsp;Download PDF</button>
+      </div>
+      <div>
+        <div class="res-label">Preview Results</div>
+        <div id="tableContainer"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+let pdfData=null;
+
+function selectEmp(phone,el){
+  document.getElementById('employee').value=phone;
+  document.querySelectorAll('.badge').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+document.getElementById('employee').addEventListener('change',function(){
+  const map={'+916376517009':'AKASH','+918949640450':'RAGHAV','+918824675723':'LUCKY','+916367704608':'PUNIT'};
+  document.querySelectorAll('.badge').forEach(b=>b.classList.toggle('active',b.textContent.trim()===map[this.value]));
+});
+
+function showAlert(msg,type='error'){
+  const a=document.getElementById('alert');
+  a.innerHTML=`<span>${type==='error'?'⚠':'✓'}</span><span>${msg}</span>`;
+  a.className=`alert ${type}`;
+  setTimeout(()=>{a.className='alert'},5000);
+}
+
+async function submitQuery(){
+  const phone=document.getElementById('employee').value;
+  const q=document.getElementById('question').value.trim();
+  if(!phone){showAlert('Please select an employee');return}
+  if(!q){showAlert('Please enter your question');return}
+
+  document.getElementById('submitBtn').disabled=true;
+  document.getElementById('loading').style.display='flex';
+  document.getElementById('results').classList.remove('show');
+
+  try{
+    const r=await fetch('/api/query',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone,question:q})});
+    const data=await r.json();
+    document.getElementById('loading').style.display='none';
+    document.getElementById('submitBtn').disabled=false;
+    if(!r.ok){showAlert(data.error||'An error occurred');return}
+    pdfData=data.pdf_b64;
+    displayResults(data);
+    const name=document.getElementById('employee').options[document.getElementById('employee').selectedIndex].text;
+    showAlert(`Report sent to ${name}`,'success');
+  }catch(e){
+    document.getElementById('loading').style.display='none';
+    document.getElementById('submitBtn').disabled=false;
+    showAlert('Network error: '+e.message);
+  }
+}
+
+function displayResults(data){
+  document.getElementById('sqlQuery').textContent=data.sql_query;
+  const rows=data.results||[];
+  if(rows.length>0){
+    const hs=Object.keys(rows[0]);
+    let t='<table><thead><tr>'+hs.map(h=>`<th>${h}</th>`).join('')+'</tr></thead><tbody>';
+    rows.forEach(r=>{t+='<tr>'+hs.map(h=>`<td>${r[h]??'—'}</td>`).join('')+'</tr>'});
+    t+='</tbody></table>';
+    document.getElementById('tableContainer').innerHTML=t;
+  }else{
+    document.getElementById('tableContainer').innerHTML='<p style="color:var(--muted);font-size:13px;padding:10px 0">No results found.</p>';
+  }
+  document.getElementById('results').classList.add('show');
+}
+
+function downloadPDF(){
+  if(!pdfData){showAlert('No PDF available');return}
+  const l=document.createElement('a');
+  l.href='data:application/pdf;base64,'+pdfData;
+  l.download=`report_${Date.now()}.pdf`;l.click();
+}
+</script>
+</body>
+</html>
